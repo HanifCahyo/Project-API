@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Project;
+use Illuminate\Http\Request;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use App\Http\Resources\ProjectResource;
+
+
+
+class ProjectController extends Controller
+{
+    use AuthorizesRequests;
+
+    /**
+     * Display a listing of the resource.
+     */
+    public function index(Request $request)
+    {
+        $projects = $request->user()
+            ->projects()
+            ->latest()
+            ->paginate(5);
+
+        return ProjectResource::collection($projects);
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'description' => 'nullable|string',
+        ]);
+
+        $project = $request->user()->projects()->create($validated);
+
+        return new ProjectResource($project);
+    }
+
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(Project $project)
+    {
+        $this->authorize('view', $project);
+
+        return new ProjectResource($project);
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request, Project $project)
+    {
+        $this->authorize('update', $project);
+
+        $validated = $request->validate([
+            'title' => 'sometimes|required|string|max:255',
+            'description' => 'nullable|string',
+        ]);
+
+        $project->update($validated);
+
+        return new ProjectResource($project);
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(Project $project)
+    {
+        $this->authorize('delete', $project);
+
+        $project->delete();
+
+        return response()->json([
+            'message' => 'Project deleted successfully'
+        ], 200);
+    }
+}
